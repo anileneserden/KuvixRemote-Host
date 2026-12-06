@@ -1,9 +1,11 @@
 import json
+from pathlib import Path
 import socket
 import sys
 import time
 from evdev import UInput, ecodes as e
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -61,6 +63,18 @@ SPECIAL_KEYS = {
     "F5": e.KEY_F5, "F6": e.KEY_F6, "F7": e.KEY_F7, "F8": e.KEY_F8,
     "F9": e.KEY_F9, "F10": e.KEY_F10, "F11": e.KEY_F11, "F12": e.KEY_F12,
 }
+
+
+def resource_path(relative_path: str) -> str:
+    base_path = getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
+    return str(Path(base_path) / relative_path)
+
+
+def load_app_icon() -> QIcon:
+    icon_file = Path(resource_path("assets/icon.png"))
+    if icon_file.is_file():
+        return QIcon(str(icon_file))
+    return QIcon()
 
 
 def create_virtual_input() -> UInput:
@@ -328,10 +342,12 @@ class UdpServerWorker(QObject):
 
 
 class RemoteHostWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, app_icon: QIcon | None = None):
         super().__init__()
         self.setWindowTitle("KuvixRemote Host")
         self.resize(460, 250)
+        if app_icon and not app_icon.isNull():
+            self.setWindowIcon(app_icon)
 
         self._thread: QThread | None = None
         self._worker: UdpServerWorker | None = None
@@ -430,7 +446,10 @@ class RemoteHostWindow(QMainWindow):
 
 def main() -> None:
     app = QApplication(sys.argv)
-    win = RemoteHostWindow()
+    app_icon = load_app_icon()
+    if not app_icon.isNull():
+        app.setWindowIcon(app_icon)
+    win = RemoteHostWindow(app_icon)
     win.show()
     sys.exit(app.exec())
 
